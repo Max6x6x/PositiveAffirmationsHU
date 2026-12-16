@@ -156,7 +156,8 @@ function paint() { // a card's own picture wins over the chosen background
 function show(i, how) {
   idx = (i + cards.length) % cards.length; seen.add(idx); store.set("idx", idx);
   $("#txt").textContent = cards[idx].text;
-  $("#num").textContent = `${idx + 1} / ${cards.length}`;
+  // the last unseen card closes the round softly; the counter is only a quiet aria/visual hint otherwise
+  $("#num").textContent = seen.size >= cards.length && how === "draw" ? "Mindet láttad. Ennyi mára elég is lehet." : `${idx + 1} / ${cards.length}`;
   const c = $("#card");
   c.className = "card"; void c.offsetWidth;
   if (how) c.classList.add("in-" + how);
