@@ -108,6 +108,9 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 #aList li.busy { opacity: .7; }
 #aList .th { width: 64px; height: 64px; border-radius: var(--r); background: var(--sunk) center / cover; }
 #aList p { margin: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tok { display: grid; gap: 8px; margin: 0 auto 16px; color: var(--ink-2); font-size: 14px; }
+.tokrow { display: flex; gap: 8px; }
+.tok input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r); background: var(--card); color: var(--ink); font: 600 14px Nunito, sans-serif; box-shadow: inset 0 0 0 1px var(--line); }
 #aList .chip:disabled { opacity: .5; cursor: default; }
 #aList .th { position: relative; display: grid; place-items: center; background-repeat: no-repeat; }
 #aList .th b { font: 600 18px Lora, Georgia, serif; padding: 0 6px; border-radius: 4px; background: var(--card); }
@@ -159,6 +162,8 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   <p id="aMsg" aria-live="polite">Kártyánként választhatsz hátteret. Ahol nincs saját kép, a kiválasztott háttér látszik.</p></div>
   <ul id="aList"></ul>
   <input type="file" accept="image/*" id="aFile" hidden>
+  <form id="tokForm" class="tok"><label for="tokIn">Token cseréje <span id="tokEnd"></span></label>
+  <div class="tokrow"><input id="tokIn" type="password" autocomplete="off" placeholder="github_pat_…"><button class="chip">Mentés</button></div></form>
   <button class="chip" id="aOut">Kijelentkezés</button>
 </section>
 <div class="scrim" id="scrim" hidden></div>
@@ -412,7 +417,12 @@ function drawAdmin() {
     <div class="grp" role="group" aria-label="Betűszín"><span>Betű</span>${COLORS.map(([v, t]) => `<button class="sw" data-id="${c.id}" data-color="${v}" aria-pressed="${col === v}" aria-label="${t}" title="${t}" style="${v ? `background:${v}` : ""}"${off}>${v ? "" : "A"}</button>`).join("")}<label class="sw" title="Saját szín" aria-pressed="${!!col && !COLORS.some(([v]) => v === col)}" style="${col && !COLORS.some(([v]) => v === col) ? `background:${col}` : "background:conic-gradient(#e66,#ec6,#6c6,#6ce,#66e,#e6e,#e66)"}"><input type="color" data-id="${c.id}" value="${col || "#2a2321"}" aria-label="Saját betűszín"${off}></label></div></div></li>`;
   }).join("");
 }
-function aOpen() { if (surf.get($("#admin"))) return; drawAdmin(); document.body.style.overflow = "hidden"; toggleSurface($("#admin"), true, $("#adminOpen")); $("#aClose").focus(); }
+const tokEnd = () => { const t = tok(); $("#tokEnd").textContent = t ? `(most: …${t.slice(-4)})` : ""; };
+$("#tokForm").onsubmit = e => { // pasting here avoids links that open in another app's built-in browser
+  e.preventDefault(); const v = $("#tokIn").value.trim(); if (!v) return;
+  store.set("ghToken", v); $("#tokIn").value = ""; tokEnd(); aMsg("Token elmentve ezen az eszközön.");
+};
+function aOpen() { tokEnd(); if (surf.get($("#admin"))) return; drawAdmin(); document.body.style.overflow = "hidden"; toggleSurface($("#admin"), true, $("#adminOpen")); $("#aClose").focus(); }
 function aClose() {
   if (!surf.get($("#admin"))) return;
   document.body.style.overflow = ""; toggleSurface($("#admin"), false, $("#adminOpen")); $("#adminOpen").focus();
