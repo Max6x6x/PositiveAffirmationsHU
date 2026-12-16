@@ -246,10 +246,21 @@ function setScene(k) { // rebuild only when the theme changes, so drifting thing
   curScene = k; $("#scene").innerHTML = k ? SCENES[k]() : "";
 }
 const $ = s => document.querySelector(s);
+// the plant app (FlowristGame) lives on the same origin and uses the same localStorage, including "ghToken" and "bg":
+// every key here gets its own prefix so the two apps never overwrite each other
+const NS = "aff:";
 const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  get(k, d) { try { return JSON.parse(localStorage.getItem(NS + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} },
 };
+try { // one-time move of this app's old unprefixed keys; ghToken and a non-numeric bg belong to the plant app and stay
+  for (const k of ["idx", "hint", "own", "pend", "pendx"]) {
+    const v = localStorage.getItem(k);
+    if (v !== null) { if (localStorage.getItem(NS + k) === null) localStorage.setItem(NS + k, v); localStorage.removeItem(k); }
+  }
+  const b = localStorage.getItem("bg");
+  if (b !== null && /^-?\d+$/.test(b)) { if (localStorage.getItem(NS + "bg") === null) localStorage.setItem(NS + "bg", b); localStorage.removeItem("bg"); }
+} catch {}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tok = () => store.get("ghToken", "");
@@ -389,6 +400,7 @@ $("#close").onclick = $("#scrim").onclick = () => sheet(false);
 
 // ---------- admin: a picture per card, committed to the repo through the GitHub contents API ----------
 async function gh(path, opts = {}) {
+  if (!tok()) throw new Error("ezen az eszközön még nincs token, add meg lent a Token cseréje mezőben");
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
     ...opts, cache: "no-store", headers: { Authorization: `Bearer ${tok()}`, Accept: "application/vnd.github+json" },
   });
@@ -477,12 +489,12 @@ $("#aFile").onchange = e => {
 $("#aClose").onclick = aClose;
 $("#aOut").onclick = e => { if (arm(e.currentTarget, "Biztosan kilépsz?", "Kijelentkezés")) { store.set("ghToken", ""); aClose(); $("#adminOpen").hidden = true; } };
 $("#adminOpen").onclick = aOpen;
-$("#adminOpen").hidden = !tok();
+$("#adminOpen").hidden = !tok() && !localStorage.getItem("ghToken"); // an admin of the plant app may paste this app's token inside
 
 // ---------- boot ----------
 async function boot() {
   const bgi = store.get("bg", 0);
-  if (bgi === -1 && store.get("own", "")) applyBg(store.get("own", "")); else applyBg(...BGS[Math.max(bgi, 0)].slice(1));
+  if (bgi === -1 && store.get("own", "")) applyBg(store.get("own", "")); else applyBg(...(BGS[Math.max(bgi, 0)] || BGS[0]).slice(1));
   try {
     cards = (await fetch("cards.json?v=" + Date.now()).then(r => r.json())).cards;
   } catch { $("#txt").textContent = "Most nem sikerült betölteni a kártyákat."; $("#num").innerHTML = '<button class="chip" id="retry">Újra próbálom</button>'; $("#retry").onclick = () => location.reload(); return; }
