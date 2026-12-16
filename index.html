@@ -387,7 +387,7 @@ async function gh(path, opts = {}) {
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
     ...opts, cache: "no-store", headers: { Authorization: `Bearer ${tok()}`, Accept: "application/vnd.github+json" },
   });
-  if (!r.ok) throw new Error(r.status === 401 ? "érvénytelen token" : r.status === 409 ? "közben máshol is mentettek, próbáld újra" : `GitHub ${r.status}`);
+  if (!r.ok) throw new Error(r.status === 401 ? "érvénytelen vagy lejárt token" : r.status === 403 ? "a tokennek nincs írási joga ehhez a repóhoz" : r.status === 409 ? "közben máshol is mentettek, próbáld újra" : `GitHub ${r.status}`);
   return r.json();
 }
 const b64 = s => { let b = ""; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b); };
