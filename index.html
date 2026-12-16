@@ -109,6 +109,19 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 #aList .th { width: 64px; height: 64px; border-radius: var(--r); background: var(--sunk) center / cover; }
 #aList p { margin: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 #aList .chip:disabled { opacity: .5; cursor: default; }
+#aList .th { position: relative; display: grid; place-items: center; background-repeat: no-repeat; }
+#aList .th b { font: 600 18px Lora, Georgia, serif; padding: 0 6px; border-radius: 4px; background: var(--card); }
+#aList .th b.lt { background: rgb(255 252 248 / .88); }
+#aList .th b.dark { background: rgb(30 28 48 / .84); }
+#aList .opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+#aList .grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+#aList .grp > span { font-size: 13px; color: var(--ink-2); margin-right: 4px; }
+#aList .seg { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r); background: var(--sunk); color: var(--ink); font: 800 14px Nunito, sans-serif; cursor: pointer; }
+#aList .seg[aria-pressed="true"], #aList .sw[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+#aList .sw { width: 44px; height: 44px; border: 0; border-radius: var(--r); cursor: pointer; box-shadow: inset 0 0 0 1px rgb(40 22 16 / .2); font: 800 13px Nunito, sans-serif; color: var(--ink); background: var(--sunk); }
+#aList label.sw { display: grid; place-items: center; position: relative; overflow: hidden; }
+#aList label.sw input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#aList :disabled { opacity: .5; cursor: default; }
 .dot { width: 16px; height: 16px; border-radius: 4px; background: var(--bg) center / cover; box-shadow: 0 0 0 1px var(--line); }
 .card.drag { cursor: grabbing; user-select: none; }
 .card .n:empty { display: none; }
@@ -245,11 +258,20 @@ if (location.hash.startsWith("#token=")) {
 let cards = [], idx = store.get("idx", 0), seen = new Set();
 let defaultBg = BGS[0][1], defaultNight = false, defaultScene = ""; // the chosen background, used for cards without their own picture
 
+const FIT = { cover: "cover", contain: "contain", stretch: "100% 100%" };
+const isLight = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255 > .6; };
+const COLORS = [["", "Auto"], ["#ffffff", "Fehér"], ["#2a2321", "Fekete"], ["#7a2e1f", "Bordó"], ["#1f3a5f", "Kék"], ["#2f5d3a", "Zöld"], ["#f2d27a", "Arany"]];
 function paint() { // a card's own picture wins over the chosen background
   const c = cards[idx], img = c && c.image, el = $("#bg");
-  el.style.backgroundImage = img ? `url(${img})` : defaultBg;
+  const fit = FIT[c && c.fit] || FIT.cover;
+  // "Teljes kép" leaves room around the picture: the chosen theme fills it
+  el.style.backgroundImage = img ? (fit === "cover" ? `url(${img})` : `url(${img}), ${defaultBg}`) : defaultBg;
+  el.style.backgroundSize = img ? `${fit}, cover` : "";
+  el.style.backgroundRepeat = img ? "no-repeat" : "";
   setScene(img ? "" : defaultScene);
-  document.documentElement.toggleAttribute("data-night", !img && defaultNight);
+  // a chosen text colour decides the card surface, so the text always stays readable
+  $("#txt").style.color = (c && c.color) || "";
+  document.documentElement.toggleAttribute("data-night", c && c.color ? isLight(c.color) : !img && defaultNight);
   document.documentElement.toggleAttribute("data-img", !!img);
   el.classList.remove("fade"); void el.offsetWidth; el.classList.add("fade");
 }
@@ -369,11 +391,11 @@ async function gh(path, opts = {}) {
   return r.json();
 }
 const b64 = s => { let b = ""; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b); };
-async function saveCard(id, image, data) { // data = base64 JPEG to upload first, or null
-  if (data) await gh(image, { method: "PUT", body: JSON.stringify({ message: `Kép: ${id}`, content: data }) });
+async function saveCard(id, patch, up) { // patch = fields to set; up = {path, data} picture to upload first
+  if (up) await gh(up.path, { method: "PUT", body: JSON.stringify({ message: `Kép: ${id}`, content: up.data }) });
   const m = await gh("cards.json"); // merge into the latest file so edits from another device survive
   const doc = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.content.replace(/\n/g, "")), c => c.charCodeAt(0))));
-  doc.cards.find(c => c.id === id).image = image;
+  Object.assign(doc.cards.find(c => c.id === id), patch);
   await gh("cards.json", { method: "PUT", body: JSON.stringify({ message: `Háttér: ${id}`, content: b64(JSON.stringify(doc, null, 1)), sha: m.sha }) });
 }
 let upId = null, busy = null; // busy = {id, url}: one save at a time, the row shows it
@@ -381,9 +403,13 @@ const aMsg = t => $("#aMsg").textContent = t;
 function drawAdmin() {
   $("#aList").innerHTML = cards.map(c => {
     const b = busy && busy.id === c.id, img = (b && busy.url) || c.image, off = busy ? " disabled" : "";
-    return `<li${b ? ' class="busy"' : ""}><div class="th" style="${img ? `background-image:url(${esc(img)})` : ""}"></div>
+    const fit = c.fit || "cover", col = c.color || "";
+    const seg = (v, t) => `<button class="seg" data-id="${c.id}" data-fit="${v}" aria-pressed="${fit === v}"${off}>${t}</button>`;
+    return `<li${b ? ' class="busy"' : ""}><div class="th" style="${img ? `background-image:url(${esc(img)});background-size:${FIT[fit]}` : ""}"><b class="${col ? (isLight(col) ? "dark" : "lt") : ""}" style="color:${col || "var(--ink)"}">Aa</b></div>
     <p>${c.id}. ${esc(c.text)}</p>
-    <button class="chip" data-up="${c.id}"${off}>${b ? "Mentés…" : c.image ? "Csere" : "Kép"}</button>${c.image && !b ? `<button class="chip" data-del="${c.id}" aria-label="Kép törlése"${off}>Töröl</button>` : ""}</li>`;
+    <button class="chip" data-up="${c.id}"${off}>${b ? "Mentés…" : c.image ? "Csere" : "Kép"}</button>${c.image && !b ? `<button class="chip" data-del="${c.id}" aria-label="Kép törlése"${off}>Töröl</button>` : ""}
+    <div class="opts">${c.image ? `<div class="grp" role="group" aria-label="Kép illesztése"><span>Kép</span>${seg("cover", "Kitölt")}${seg("contain", "Teljes kép")}${seg("stretch", "Nyújt")}</div>` : ""}
+    <div class="grp" role="group" aria-label="Betűszín"><span>Betű</span>${COLORS.map(([v, t]) => `<button class="sw" data-id="${c.id}" data-color="${v}" aria-pressed="${col === v}" aria-label="${t}" title="${t}" style="${v ? `background:${v}` : ""}"${off}>${v ? "" : "A"}</button>`).join("")}<label class="sw" title="Saját szín" aria-pressed="${!!col && !COLORS.some(([v]) => v === col)}" style="${col && !COLORS.some(([v]) => v === col) ? `background:${col}` : "background:conic-gradient(#e66,#ec6,#6c6,#6ce,#66e,#e6e,#e66)"}"><input type="color" data-id="${c.id}" value="${col || "#2a2321"}" aria-label="Saját betűszín"${off}></label></div></div></li>`;
   }).join("");
 }
 function aOpen() { if (surf.get($("#admin"))) return; drawAdmin(); document.body.style.overflow = "hidden"; toggleSurface($("#admin"), true, $("#adminOpen")); $("#aClose").focus(); }
@@ -401,15 +427,28 @@ function arm(b, ask, label) { // two taps instead of a modal dialog: the button 
 $("#aList").onclick = async e => {
   const b = e.target.closest("button"); if (!b || busy) return;
   if (b.dataset.up) { upId = +b.dataset.up; return $("#aFile").click(); }
+  if (b.dataset.fit !== undefined) return setField(+b.dataset.id, { fit: b.dataset.fit === "cover" ? "" : b.dataset.fit });
+  if (b.dataset.color !== undefined) return setField(+b.dataset.id, { color: b.dataset.color });
   if (!arm(b, "Biztosan?", "Töröl")) return;
   const id = +b.dataset.del;
   busy = { id }; drawAdmin(); aMsg("Törlés…");
   try {
-    await saveCard(id, "", null); cards.find(c => c.id === id).image = "";
+    await saveCard(id, { image: "" }); cards.find(c => c.id === id).image = "";
     const pd = store.get("pend", {}); delete pd[id]; store.set("pend", pd); aMsg("Törölve.");
   } catch (er) { aMsg("Most nem sikerült, semmi baj. Próbáld újra egy perc múlva. (" + er.message + ")"); }
   busy = null; drawAdmin();
 };
+$("#aList").onchange = e => { if (e.target.type === "color" && !busy) setField(+e.target.dataset.id, { color: e.target.value }); };
+async function setField(id, patch) { // optimistic: the row and the card change at once, the repo follows
+  const c = cards.find(x => x.id === id), before = { fit: c.fit || "", color: c.color || "" };
+  Object.assign(c, patch); busy = { id }; drawAdmin(); aMsg("Mentés…");
+  try {
+    await saveCard(id, patch);
+    const px = store.get("pendx", {}); px[id] = { ...(px[id] || {}), ...patch, at: Date.now() }; store.set("pendx", px);
+    aMsg("Mentve. A többi eszközön 1–2 perc múlva látszik.");
+  } catch (er) { Object.assign(c, before); aMsg("Most nem sikerült, semmi baj. Próbáld újra egy perc múlva. (" + er.message + ")"); }
+  busy = null; drawAdmin();
+}
 $("#aFile").onchange = e => {
   const f = e.target.files[0], id = upId; e.target.value = ""; if (!f || busy) return;
   toJpeg(f, 1400, async url => {
@@ -417,7 +456,7 @@ $("#aFile").onchange = e => {
     busy = { id, url }; drawAdmin(); aMsg("Feltöltés…"); // the thumbnail shows at once, before the network answers
     try {
       const path = `images/${crypto.randomUUID().slice(0, 12)}.jpg`; // fresh name: no cache shows the old picture
-      await saveCard(id, path, url.split(",")[1]);
+      await saveCard(id, { image: path }, { path, data: url.split(",")[1] });
       const c = cards.find(x => x.id === id); c.image = url; // data URL until Pages republishes (1-2 min)
       const pend = store.get("pend", {}); pend[id] = { path, url, at: Date.now() }; store.set("pend", pend);
       aMsg("Mentve. A többi eszközön 1–2 perc múlva látszik.");
@@ -443,6 +482,12 @@ async function boot() {
     else { const c = cards.find(x => x.id === +id); if (c && c.image !== p.path) c.image = p.url; }
   }
   store.set("pend", pend);
+  const px = store.get("pendx", {});
+  for (const [id, p] of Object.entries(px)) {
+    if (now - p.at > 10 * 60 * 1000) delete px[id];
+    else { const c = cards.find(x => x.id === +id); if (c) { const { at, ...f } = p; Object.assign(c, f); } }
+  }
+  store.set("pendx", px);
   seen = new Set([idx = Math.min(idx, cards.length - 1)]);
   show(idx);
   const h = store.get("hint", 3); // first sessions only: how to move between cards, then it disappears for good
