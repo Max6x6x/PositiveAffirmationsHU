@@ -70,7 +70,8 @@
   {
    "id": 14,
    "text": "Bízhatok abban az emberben, aki eddig is számos nehézséggel megküzdött, döntéseket hozott és megoldásokat talált: önmagamban.",
-   "image": "images/bf31f1c6-ccc.jpg"
+   "image": "images/bf31f1c6-ccc.jpg",
+   "fit": "contain"
   },
   {
    "id": 15,
