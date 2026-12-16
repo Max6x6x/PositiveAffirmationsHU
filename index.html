@@ -104,12 +104,27 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .ahead h2 { margin: 0; font-size: 20px; }
 #aMsg { color: var(--ink-2); min-height: 24px; margin: 8px 0 0; }
 #aList { list-style: none; padding: 0; margin: 16px auto 24px; display: grid; gap: 8px; }
-#aList li { display: grid; grid-template-columns: 64px 1fr auto auto; gap: 12px; align-items: center; background: var(--card); border-radius: var(--r); padding: 8px; box-shadow: var(--elev-raised); }
+#aList li { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; background: var(--card); border-radius: var(--r); padding: 8px; box-shadow: var(--elev-raised); }
 #aList li.busy { opacity: .7; }
 #aList .th { width: 64px; height: 64px; border-radius: var(--r); background: var(--sunk) center / cover; }
 #aList p { margin: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tok { display: grid; gap: 8px; margin: 0 auto 16px; color: var(--ink-2); font-size: 14px; }
 .tokrow { display: flex; gap: 8px; }
+.tabs { display: flex; gap: 4px; margin-top: 8px; border-bottom: 1px solid var(--line); }
+.tabs button { min-height: 44px; padding: 0 16px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font: 800 15px Nunito, sans-serif; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.filters input, .tok input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r); background: var(--card); color: var(--ink); font: 600 15px Nunito, sans-serif; box-shadow: inset 0 0 0 1px var(--line); }
+.count { margin: 8px 0; font-size: 13px; color: var(--ink-2); }
+.admin .chip.pri { background: var(--accent); color: var(--accent-ink); }
+.admin .chip.danger { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+#aList li.on { box-shadow: var(--elev-overlay); }
+#aList li.empty { display: block; padding: 24px; text-align: center; color: var(--ink-2); }
+#aList li.new { grid-template-columns: 1fr; }
+.ed { grid-column: 1 / -1; display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ed .lbl { font-size: 13px; color: var(--ink-2); }
+.ed textarea { width: 100%; min-height: 104px; padding: 8px 12px; border: 0; border-radius: var(--r); background: var(--surface); color: var(--ink); font: 500 16px/1.45 Lora, Georgia, serif; box-shadow: inset 0 0 0 1px var(--line); resize: vertical; }
+.ed .act { display: flex; flex-wrap: wrap; gap: 8px; }
 .tok input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r); background: var(--card); color: var(--ink); font: 600 14px Nunito, sans-serif; box-shadow: inset 0 0 0 1px var(--line); }
 #aList .chip:disabled { opacity: .5; cursor: default; }
 #aList .th { position: relative; display: grid; place-items: center; background-repeat: no-repeat; }
@@ -119,8 +134,8 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 #aList .opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 #aList .grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 #aList .grp > span { font-size: 13px; color: var(--ink-2); margin-right: 4px; }
-#aList .seg { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r); background: var(--sunk); color: var(--ink); font: 800 14px Nunito, sans-serif; cursor: pointer; }
-#aList .seg[aria-pressed="true"], #aList .sw[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.admin .seg { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r); background: var(--sunk); color: var(--ink); font: 800 14px Nunito, sans-serif; cursor: pointer; }
+.admin .seg[aria-pressed="true"], #aList .sw[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
 #aList .sw { width: 44px; height: 44px; border: 0; border-radius: var(--r); cursor: pointer; box-shadow: inset 0 0 0 1px rgb(40 22 16 / .2); font: 800 13px Nunito, sans-serif; color: var(--ink); background: var(--sunk); }
 #aList label.sw { display: grid; place-items: center; position: relative; overflow: hidden; }
 #aList label.sw input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -158,13 +173,24 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 </main>
 
 <section class="admin" id="admin" hidden aria-label="Admin">
-  <div class="astick"><div class="ahead"><h2>Képek a kártyákhoz</h2><button class="chip" id="aClose">Kész</button></div>
-  <p id="aMsg" aria-live="polite">Kártyánként választhatsz hátteret. Ahol nincs saját kép, a kiválasztott háttér látszik.</p></div>
-  <ul id="aList"></ul>
+  <div class="astick">
+    <div class="ahead"><h2>Admin</h2><button class="chip" id="aClose">Kész</button></div>
+    <div class="tabs" role="tablist"><button role="tab" id="tabC" aria-selected="true" aria-controls="pC">Kártyák</button><button role="tab" id="tabS" aria-selected="false" aria-controls="pS">Beállítások</button></div>
+    <div class="filters" id="aFilters">
+      <input id="aSearch" type="search" placeholder="Keresés a szövegben…" aria-label="Keresés a kártyák szövegében">
+      <div class="grp" role="group" aria-label="Szűrő"><button class="seg" data-filt="all" aria-pressed="true">Mind</button><button class="seg" data-filt="img" aria-pressed="false">Képpel</button><button class="seg" data-filt="noimg" aria-pressed="false">Kép nélkül</button></div>
+      <button class="chip pri" id="aAdd">+ Új kártya</button>
+    </div>
+    <p id="aMsg" aria-live="polite">Koppints a Szerkeszt gombra egy kártyánál.</p>
+  </div>
+  <div id="pC" role="tabpanel" aria-labelledby="tabC"><p class="count" id="aCount"></p><ul id="aList"></ul></div>
+  <div id="pS" role="tabpanel" aria-labelledby="tabS" hidden>
+    <form id="tokForm" class="tok"><label for="tokIn">Token cseréje <span id="tokEnd"></span></label>
+    <div class="tokrow"><input id="tokIn" type="password" autocomplete="off" placeholder="github_pat_…"><button class="chip">Mentés</button></div></form>
+    <p class="count">A token csak ezen az eszközön, ebben a böngészőben tárolódik.</p>
+    <button class="chip" id="aOut">Kijelentkezés</button>
+  </div>
   <input type="file" accept="image/*" id="aFile" hidden>
-  <form id="tokForm" class="tok"><label for="tokIn">Token cseréje <span id="tokEnd"></span></label>
-  <div class="tokrow"><input id="tokIn" type="password" autocomplete="off" placeholder="github_pat_…"><button class="chip">Mentés</button></div></form>
-  <button class="chip" id="aOut">Kijelentkezés</button>
 </section>
 <div class="scrim" id="scrim" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -408,37 +434,98 @@ async function gh(path, opts = {}) {
   return r.json();
 }
 const b64 = s => { let b = ""; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b); };
-async function saveCard(id, patch, up) { // patch = fields to set; up = {path, data} picture to upload first
-  if (up) await gh(up.path, { method: "PUT", body: JSON.stringify({ message: `Kép: ${id}`, content: up.data }) });
-  const m = await gh("cards.json"); // merge into the latest file so edits from another device survive
-  const doc = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.content.replace(/\n/g, "")), c => c.charCodeAt(0))));
-  Object.assign(doc.cards.find(c => c.id === id), patch);
-  await gh("cards.json", { method: "PUT", body: JSON.stringify({ message: `Háttér: ${id}`, content: b64(JSON.stringify(doc, null, 1)), sha: m.sha }) });
+const decode = m => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.content.replace(/\n/g, "")), c => c.charCodeAt(0))));
+async function editDoc(message, fn, up) { // change the LATEST cards.json, so edits from another device survive
+  if (up) await gh(up.path, { method: "PUT", body: JSON.stringify({ message, content: up.data }) });
+  const m = await gh("cards.json"), doc = decode(m), out = fn(doc);
+  await gh("cards.json", { method: "PUT", body: JSON.stringify({ message, content: b64(JSON.stringify(doc, null, 1)), sha: m.sha }) });
+  return out;
 }
-let upId = null, busy = null; // busy = {id, url}: one save at a time, the row shows it
+const saveCard = (id, patch, up) => editDoc(`Kártya ${id}`, d => Object.assign(d.cards.find(c => c.id === id), patch), up);
+function pendDoc(fn) { // added/deleted cards are shown from this device until Pages republishes (1-2 min)
+  const p = store.get("pendDoc", null) || { add: [], del: [] }; fn(p); p.at = Date.now(); store.set("pendDoc", p);
+}
+let upId = null, busy = null, open = null, query = "", filt = "all"; // open = card id being edited, or "new"
+const drafts = {}; // unsaved text survives redraws (search, colour taps)
 const aMsg = t => $("#aMsg").textContent = t;
-function drawAdmin() {
-  $("#aList").innerHTML = cards.map(c => {
-    const b = busy && busy.id === c.id, img = (b && busy.url) || c.image, off = busy ? " disabled" : "";
-    const fit = c.fit || "cover", col = c.color || "";
-    const seg = (v, t) => `<button class="seg" data-id="${c.id}" data-fit="${v}" aria-pressed="${fit === v}"${off}>${t}</button>`;
-    return `<li${b ? ' class="busy"' : ""}><div class="th" style="${img ? `background-image:url(${esc(img)});background-size:${FIT[fit]}` : ""}"><b class="${col ? (isLight(col) ? "dark" : "lt") : ""}" style="color:${col || "var(--ink)"}">Aa</b></div>
-    <p>${c.id}. ${esc(c.text)}</p>
-    <button class="chip" data-up="${c.id}"${off}>${b ? "Mentés…" : c.image ? "Csere" : "Kép"}</button>${c.image && !b ? `<button class="chip" data-del="${c.id}" aria-label="Kép törlése"${off}>Töröl</button>` : ""}
-    <div class="opts">${c.image ? `<div class="grp" role="group" aria-label="Kép illesztése"><span>Kép</span>${seg("cover", "Kitölt")}${seg("contain", "Teljes kép")}${seg("stretch", "Nyújt")}</div>` : ""}
-    <div class="grp" role="group" aria-label="Betűszín"><span>Betű</span>${COLORS.map(([v, t]) => `<button class="sw" data-id="${c.id}" data-color="${v}" aria-pressed="${col === v}" aria-label="${t}" title="${t}" style="${v ? `background:${v}` : ""}"${off}>${v ? "" : "A"}</button>`).join("")}<label class="sw" title="Saját szín" aria-pressed="${!!col && !COLORS.some(([v]) => v === col)}" style="${col && !COLORS.some(([v]) => v === col) ? `background:${col}` : "background:conic-gradient(#e66,#ec6,#6c6,#6ce,#66e,#e6e,#e66)"}"><input type="color" data-id="${c.id}" value="${col || "#2a2321"}" aria-label="Saját betűszín"${off}></label></div></div></li>`;
-  }).join("");
+const fail = er => aMsg("Most nem sikerült, semmi baj. Próbáld újra egy perc múlva. (" + er.message + ")");
+function editor(c) {
+  const id = c.id, isNew = id === "new", off = busy ? " disabled" : "", fit = c.fit || "cover", col = c.color || "";
+  const seg = (v, t) => `<button class="seg" data-id="${id}" data-fit="${v}" aria-pressed="${fit === v}"${off}>${t}</button>`;
+  const own = col && !COLORS.some(([v]) => v === col);
+  return `<div class="ed"><label class="lbl" for="t-${id}">Szöveg</label><textarea id="t-${id}" data-id="${id}" rows="4">${esc(drafts[id] ?? c.text)}</textarea>
+    <div class="act"><button class="chip pri" data-savetext="${id}"${off}>${isNew ? "Kártya hozzáadása" : "Szöveg mentése"}</button>${isNew ? `<button class="chip" data-cancel="1"${off}>Mégse</button>` : ""}</div>
+    ${isNew ? "" : `<div class="grp" role="group" aria-label="Kép"><span>Kép</span><button class="chip" data-up="${id}"${off}>${c.image ? "Csere" : "Kép feltöltése"}</button>${c.image ? `<button class="chip" data-del="${id}"${off}>Kép törlése</button>` : ""}</div>
+    ${c.image ? `<div class="grp" role="group" aria-label="Kép illesztése"><span>Illesztés</span>${seg("cover", "Kitölt")}${seg("contain", "Teljes kép")}${seg("stretch", "Nyújt")}</div>` : ""}
+    <div class="grp" role="group" aria-label="Betűszín"><span>Betű</span>${COLORS.map(([v, t]) => `<button class="sw" data-id="${id}" data-color="${v}" aria-pressed="${col === v}" aria-label="${t}" title="${t}" style="${v ? `background:${v}` : ""}"${off}>${v ? "" : "A"}</button>`).join("")}<label class="sw" title="Saját szín" aria-pressed="${!!own}" style="background:${own ? col : "conic-gradient(#e66,#ec6,#6c6,#6ce,#66e,#e6e,#e66)"}"><input type="color" data-id="${id}" value="${col || "#2a2321"}" aria-label="Saját betűszín"${off}></label></div>
+    <div class="act"><button class="chip danger" data-delcard="${id}"${off}>Kártya törlése</button></div>`}</div>`;
 }
-const tokEnd = () => { const t = tok(); $("#tokEnd").textContent = t ? `(most: …${t.slice(-4)})` : ""; };
+function row(c) {
+  const b = busy && busy.id === c.id, img = (b && busy.url) || c.image, col = c.color || "", on = open === c.id;
+  return `<li class="${b ? "busy" : ""}${on ? " on" : ""}"><div class="th" style="${img ? `background-image:url(${esc(img)});background-size:${FIT[c.fit || "cover"]}` : ""}"><b class="${col ? (isLight(col) ? "dark" : "lt") : ""}" style="color:${col || "var(--ink)"}">Aa</b></div>
+    <p>${c.id}. ${esc(c.text)}</p>
+    <button class="chip" data-edit="${c.id}" aria-expanded="${on}"${busy ? " disabled" : ""}>${b ? "Mentés…" : on ? "Bezár" : "Szerkeszt"}</button>${on ? editor(c) : ""}</li>`;
+}
+function drawAdmin() {
+  const q = query.toLowerCase();
+  const list = cards.filter(c => (filt === "all" || (filt === "img") === !!c.image) && (!q || c.text.toLowerCase().includes(q) || String(c.id) === q));
+  $("#aCount").textContent = list.length === cards.length ? `${cards.length} kártya` : `${list.length} / ${cards.length} kártya`;
+  $("#aList").innerHTML = (open === "new" ? `<li class="on new${busy && busy.id === "new" ? " busy" : ""}"><p><strong>Új kártya</strong></p>${editor({ id: "new", text: "" })}</li>` : "")
+    + (list.length ? list.map(row).join("") : '<li class="empty">Nincs ilyen kártya.</li>');
+}
+async function addCard(text) {
+  busy = { id: "new" }; drawAdmin(); aMsg("Mentés…");
+  try {
+    const id = await editDoc("Új kártya", d => { const id = Math.max(0, ...d.cards.map(c => c.id)) + 1; d.cards.push({ id, text, image: "" }); return id; });
+    cards.push({ id, text, image: "" }); pendDoc(p => p.add.push({ id, text, image: "" }));
+    delete drafts.new; open = id; query = ""; filt = "all"; $("#aSearch").value = ""; markFilt();
+    aMsg(`Hozzáadva (${id}.). Most adhatsz neki képet is.`); busy = null; drawAdmin();
+    document.querySelector(`[data-edit="${id}"]`).scrollIntoView({ block: "center" });
+    return;
+  } catch (er) { fail(er); }
+  busy = null; drawAdmin();
+}
+async function delCard(id) {
+  if (cards.length < 2) return aMsg("Legalább egy kártyának maradnia kell.");
+  busy = { id }; drawAdmin(); aMsg("Törlés…");
+  try {
+    await editDoc(`Kártya törlése: ${id}`, d => { d.cards = d.cards.filter(c => c.id !== id); });
+    cards = cards.filter(c => c.id !== id); pendDoc(p => p.del.push(id)); open = null; delete drafts[id];
+    aMsg("A kártya törölve.");
+  } catch (er) { fail(er); }
+  busy = null; drawAdmin();
+}
+async function setField(id, patch) { // optimistic: the row and the card change at once, the repo follows
+  const c = cards.find(x => x.id === id), before = Object.fromEntries(Object.keys(patch).map(k => [k, c[k] ?? ""]));
+  Object.assign(c, patch); busy = { id }; drawAdmin(); aMsg("Mentés…");
+  try {
+    await saveCard(id, patch);
+    const px = store.get("pendx", {}); px[id] = { ...(px[id] || {}), ...patch, at: Date.now() }; store.set("pendx", px);
+    if ("text" in patch) delete drafts[id];
+    aMsg("Mentve. A többi eszközön 1–2 perc múlva látszik.");
+  } catch (er) { Object.assign(c, before); fail(er); }
+  busy = null; drawAdmin();
+}
+const tokEnd = () => { const t = tok(); $("#tokEnd").textContent = t ? `(most: …${t.slice(-4)})` : "(még nincs)"; };
 $("#tokForm").onsubmit = e => { // pasting here avoids links that open in another app's built-in browser
   e.preventDefault(); const v = $("#tokIn").value.trim(); if (!v) return;
   store.set("ghToken", v); $("#tokIn").value = ""; tokEnd(); aMsg("Token elmentve ezen az eszközön.");
 };
+function tab(settings) {
+  $("#tabC").setAttribute("aria-selected", String(!settings)); $("#tabS").setAttribute("aria-selected", String(settings));
+  $("#pC").hidden = settings; $("#pS").hidden = !settings; $("#aFilters").hidden = settings;
+}
+$("#tabC").onclick = () => tab(false);
+$("#tabS").onclick = () => tab(true);
+const markFilt = () => document.querySelectorAll("[data-filt]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.filt === filt)));
+$("#aFilters").onclick = e => { const b = e.target.closest("[data-filt]"); if (b) { filt = b.dataset.filt; markFilt(); drawAdmin(); } };
+$("#aSearch").oninput = e => { query = e.target.value.trim(); drawAdmin(); };
+$("#aAdd").onclick = () => { if (busy) return; tab(false); open = "new"; drawAdmin(); $("#admin").scrollTop = 0; $("#t-new").focus(); };
 function aOpen() { tokEnd(); if (surf.get($("#admin"))) return; drawAdmin(); document.body.style.overflow = "hidden"; toggleSurface($("#admin"), true, $("#adminOpen")); $("#aClose").focus(); }
 function aClose() {
   if (!surf.get($("#admin"))) return;
   document.body.style.overflow = ""; toggleSurface($("#admin"), false, $("#adminOpen")); $("#adminOpen").focus();
-  if (cards.length) paint();
+  if (cards.length) { seen = new Set(); show(Math.min(idx, cards.length - 1)); } // cards may have been added, edited or deleted
 }
 function arm(b, ask, label) { // two taps instead of a modal dialog: the button asks, a second tap within 4 s confirms
   if (b.dataset.armed) return true;
@@ -446,31 +533,31 @@ function arm(b, ask, label) { // two taps instead of a modal dialog: the button 
   setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = label; } }, 4000);
   return false;
 }
+$("#aList").oninput = e => { if (e.target.tagName === "TEXTAREA") drafts[e.target.dataset.id] = e.target.value; };
 $("#aList").onclick = async e => {
   const b = e.target.closest("button"); if (!b || busy) return;
-  if (b.dataset.up) { upId = +b.dataset.up; return $("#aFile").click(); }
-  if (b.dataset.fit !== undefined) return setField(+b.dataset.id, { fit: b.dataset.fit === "cover" ? "" : b.dataset.fit });
-  if (b.dataset.color !== undefined) return setField(+b.dataset.id, { color: b.dataset.color });
-  if (!arm(b, "Biztosan?", "Töröl")) return;
-  const id = +b.dataset.del;
+  const d = b.dataset;
+  if (d.edit) { open = open === +d.edit ? null : +d.edit; return drawAdmin(); }
+  if (d.cancel) { open = null; delete drafts.new; return drawAdmin(); }
+  if (d.savetext) {
+    const v = document.querySelector(`#t-${d.savetext}`).value.trim();
+    if (!v) return aMsg("Írj be szöveget a kártyára.");
+    return d.savetext === "new" ? addCard(v) : setField(+d.savetext, { text: v });
+  }
+  if (d.up) { upId = +d.up; return $("#aFile").click(); }
+  if (d.fit !== undefined) return setField(+d.id, { fit: d.fit === "cover" ? "" : d.fit });
+  if (d.color !== undefined) return setField(+d.id, { color: d.color });
+  if (d.delcard) { if (arm(b, "Biztosan törlöd a kártyát?", "Kártya törlése")) delCard(+d.delcard); return; }
+  if (!d.del || !arm(b, "Biztosan?", "Kép törlése")) return;
+  const id = +d.del;
   busy = { id }; drawAdmin(); aMsg("Törlés…");
   try {
     await saveCard(id, { image: "" }); cards.find(c => c.id === id).image = "";
-    const pd = store.get("pend", {}); delete pd[id]; store.set("pend", pd); aMsg("Törölve.");
-  } catch (er) { aMsg("Most nem sikerült, semmi baj. Próbáld újra egy perc múlva. (" + er.message + ")"); }
+    const pd = store.get("pend", {}); delete pd[id]; store.set("pend", pd); aMsg("Kép törölve.");
+  } catch (er) { fail(er); }
   busy = null; drawAdmin();
 };
 $("#aList").onchange = e => { if (e.target.type === "color" && !busy) setField(+e.target.dataset.id, { color: e.target.value }); };
-async function setField(id, patch) { // optimistic: the row and the card change at once, the repo follows
-  const c = cards.find(x => x.id === id), before = { fit: c.fit || "", color: c.color || "" };
-  Object.assign(c, patch); busy = { id }; drawAdmin(); aMsg("Mentés…");
-  try {
-    await saveCard(id, patch);
-    const px = store.get("pendx", {}); px[id] = { ...(px[id] || {}), ...patch, at: Date.now() }; store.set("pendx", px);
-    aMsg("Mentve. A többi eszközön 1–2 perc múlva látszik.");
-  } catch (er) { Object.assign(c, before); aMsg("Most nem sikerült, semmi baj. Próbáld újra egy perc múlva. (" + er.message + ")"); }
-  busy = null; drawAdmin();
-}
 $("#aFile").onchange = e => {
   const f = e.target.files[0], id = upId; e.target.value = ""; if (!f || busy) return;
   toJpeg(f, 1400, async url => {
@@ -482,7 +569,7 @@ $("#aFile").onchange = e => {
       const c = cards.find(x => x.id === id); c.image = url; // data URL until Pages republishes (1-2 min)
       const pend = store.get("pend", {}); pend[id] = { path, url, at: Date.now() }; store.set("pend", pend);
       aMsg("Mentve. A többi eszközön 1–2 perc múlva látszik.");
-    } catch (er) { aMsg("Most nem sikerült, semmi baj. Próbáld újra egy perc múlva. (" + er.message + ")"); }
+    } catch (er) { fail(er); }
     busy = null; drawAdmin();
   });
 };
@@ -499,6 +586,11 @@ async function boot() {
     cards = (await fetch("cards.json?v=" + Date.now()).then(r => r.json())).cards;
   } catch { $("#txt").textContent = "Most nem sikerült betölteni a kártyákat."; $("#num").innerHTML = '<button class="chip" id="retry">Újra próbálom</button>'; $("#retry").onclick = () => location.reload(); return; }
   const pend = store.get("pend", {}), now = Date.now();
+  const pd = store.get("pendDoc", null);
+  if (pd && now - pd.at < 10 * 60 * 1000) {
+    for (const a of pd.add) if (!cards.some(c => c.id === a.id)) cards.push({ ...a });
+    cards = cards.filter(c => !pd.del.includes(c.id));
+  } else if (pd) store.set("pendDoc", null);
   for (const [id, p] of Object.entries(pend)) { // just-uploaded pictures show from this device until the site has republished
     if (now - p.at > 10 * 60 * 1000) delete pend[id];
     else { const c = cards.find(x => x.id === +id); if (c && c.image !== p.path) c.image = p.url; }
