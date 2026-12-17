@@ -89,7 +89,8 @@
   {
    "id": 17,
    "text": "Akkor is értékes vagyok, amikor éppen keresem az utamat. Akkor is, amikor pihenek, amikor bizonytalan vagyok, és amikor még nincsenek válaszaim.",
-   "image": "images/4f987c59-72d.jpg"
+   "image": "images/4f987c59-72d.jpg",
+   "fit": "contain"
   },
   {
    "id": 18,
